@@ -1,53 +1,61 @@
-# ILLYRIAN AI · v5
+# ILLYRIAN AI
 
-One page built from two of the three earlier UIs:
+**The honest live guide to Albania.** Social feeds bring people to Albania but show only the best five minutes of a place. ILLYRIAN AI shows what's popular, what it's really like right now, what it should cost, and how to book a verified local operator in one tap, through the WhatsApp they already use.
 
-- **Illyrian AI** (`illyrian-index.html`) gives the landing and the whole look: header, destination list, the voice orb, the concierge chat, My Journey, the map, halal mode, English/Albanian, the fonts (Cormorant Garamond and Plus Jakarta Sans) and the pearl, seafoam and Albanian-red palette.
-- **The launch page** (`Startup_Website_Demo.html`) gives the phone with the live "Trending now" ranking and hashtags, now inside the landing, and every section below it: offers and events, how the ranking works with the score simulator, the business dashboard, the hashtag finder, the paid-placement rules, the solution demos and the "Do you have a problem?" form. They are restyled in the Illyrian colours and fonts.
+This repo holds a one-page web prototype of the product. **Everything in it is sample data:** businesses, numbers, hashtags, offers, crowd patterns, prices and booking slots are made up. Nothing is sent, saved to a server or booked.
 
-**Everything is sample data.** Businesses, numbers, hashtags, offers, crowd patterns, price ranges and slots are made up or rough samples. Nothing is sent, saved or booked.
+## Features
 
-## What's new in v5 (the map)
+**For travellers**
 
-- **The map draws itself.** Albania, its neighbours, the coast, the big lakes, the seas, the Albanian Alps and the Riviera are drawn from map data inside the page, in the Illyrian pearl and seafoam colours. It looks right even where online map tiles can't load, like the phone preview. Street tiles from CARTO/OpenStreetMap only fade in when you zoom in close (zoom 10 and up), and only where they can load.
-- **The live ranking is on the map.** The phone's "Trending now" places show as numbered pins (1 to 5), ringed in green, amber or red for how busy each place is now, with a soft crowd circle around it. Pins that would sit on top of each other are spread apart.
-- **Tap a pin for a card:** rank, crowd now, best time to go, typical price, verified, hashtag, paid placement and score, with "Open in the ranking", which takes you back to that place in the phone.
-- **Map controls** (top right): show or hide Places, Trending and Crowds, and switch Stays, Food, Tours or Events, with a Calm, Busy, Packed legend.
-- **Concierge route:** when the concierge plans a trip, its route leads and the ranking pins fade back.
-- **Phones:** the map fits the screen height, Albania is framed above the guide panel, the bottom bar steps aside and the zoom buttons are hidden (pinch to zoom). Zoom is smoother on every screen.
-- Map outlines: Natural Earth via the world-atlas package (public domain). Lakes are approximate.
+- **Trending now:** a live-style ranking of places with their hashtags, how busy each place is now, the best time to go, a typical price and whether the operator is verified.
+- **Map of Albania:** drawn from map data inside the page in the site's own colours, so it works even where online map tiles can't load. Trending places show as numbered pins ringed green, amber or red for how busy they are, and tapping a pin opens a card with the details.
+- **Concierge:** a chat that plans a trip across Albania, with voice input, and shows the route on the map.
+- **My Journey:** saved places and plans in one panel.
+- **Know before you go:** busy hours for hotspots with quieter places nearby, and a fair price check for prices you were quoted.
+- **Book a verified local:** pick a slot and see both sides at once, the traveller's request and the operator's WhatsApp.
+- **Halal mode** and **English / Albanian** across the whole page.
 
-## What's new in v4 (look and feel)
+**For businesses**
 
-- The landing fades in step by step, the phone floats gently and tilts toward the mouse on a computer.
-- A live strip under the landing scrolls through what's happening now (busy spots, free seats, fair prices). It pauses when you hover.
-- The header gets a soft shadow and a thin red progress line as you scroll, and underlines the section you're in.
-- Every section opens with a small Illyrian diamond motif and a short label, and sections and cards ease in as they scroll into view.
-- Cards lift slightly on hover, buttons press in, the crowd chart grows in and chat bubbles slide in.
-- On phones, a floating bar at the bottom gives one-tap access to the concierge, Before you go, Book and My Journey. It hides while you scroll down and comes back when you scroll up.
-- A back-to-top button appears once you're a screen down.
-- Fixed: the launch page's animations had the same names as three Illyrian ones (including the orb's float), so one was overriding the other.
-- Everything respects "reduce motion" in the phone or computer settings.
+- A business dashboard, a score simulator that explains how the ranking works, a hashtag finder and the rules for paid placement.
 
-## What's new in v3
+**Look and feel**
 
-The idea, sharpened: **the honest live guide to Albania.** Social feeds bring people to Albania but show only the best five minutes of a place. ILLYRIAN AI shows what's popular, what it's really like right now, what it should cost, and lets you book a verified local operator in one tap, through the WhatsApp they already use.
+- Illyrian theme: Cormorant Garamond and Plus Jakarta Sans, a pearl, seafoam and Albanian-red palette, and relief motifs.
+- Scroll animations and a mobile bottom bar, all of which respect the "reduce motion" setting.
 
-- **Reality line in the phone ranking:** every ranked place now shows how busy it is now, the best time to go, a typical price and whether the operator is verified, under the social scores.
-- **Know before you go** (new section): "Skip the crowd" shows busy hours for five hotspots with a quieter alternative nearby, and "Fair price check" lists usual prices and tells you if a price you were quoted is fair.
-- **Book a verified local** (new section): pick a slot and see both sides at once, the traveller's request and the operator's WhatsApp, with one-tap confirm. This is the operator booking product from the brief, which v2 didn't show.
-- **Navigation:** Destinations, Book a local, Know before you go, For businesses, Contact.
+## Tech
+
+- Plain HTML, CSS and JavaScript in a single `index.html`, with no build step
+- [Leaflet](https://leafletjs.com/) for the map, with outlines from Natural Earth via the world-atlas package (public domain) and optional CARTO / OpenStreetMap tiles when zoomed in
+- Web Speech API for voice input
+- `localStorage` to keep saved places in the browser
 
 ## Run it
 
-Open `index.html` in a browser, or serve the folder (`npx serve .` or `python3 -m http.server`). No build step.
+Open `index.html` in a browser, or serve the folder:
 
-## Images
+```sh
+npx serve .
+# or
+python3 -m http.server
+```
 
-The landing looks for the Illyrian images in `img/`: `riviera.png`, `eagle-relief.png` and `motif-relief.png`. Those files weren't in what was shared, so copy your own `img` folder next to `index.html`. Until then the landing falls back to `img/riviera-photo.jpg` (the coast photo from the Field Guide prototype) and the plaster reliefs don't show.
+The map library and fonts load from the internet (unpkg, Google Fonts, CARTO tiles). Voice input needs a browser with speech recognition (Chrome, Edge or Safari) and microphone permission.
 
-## Notes
+## Project structure
 
-- The concierge panel starts closed so the phone has room; it opens from the CONCIERGE tab, the orb or a destination.
-- The map, fonts and Leaflet load from the internet (unpkg, Google Fonts, CARTO tiles).
-- Voice input needs a browser with speech recognition (Chrome, Edge, Safari) and microphone permission.
+```
+index.html            the whole site: markup, styles and scripts
+img/riviera-photo.jpg landing photo
+```
+
+The landing also looks for three Illyrian images in `img/`: `riviera.png`, `eagle-relief.png` and `motif-relief.png`. Until they are added, it falls back to `img/riviera-photo.jpg` and the relief motifs don't show.
+
+## Version history
+
+- **v5:** the self-drawn map with crowd pins, pin cards, map filters and the concierge route.
+- **v4:** animations, the live strip under the landing, the mobile bottom bar and reduce-motion support.
+- **v3:** the "honest live guide" idea, with the reality line in the ranking, Know before you go and Book a verified local.
+- **Earlier:** the page started by combining two earlier UIs, the Illyrian AI design and a launch page with the live ranking.
