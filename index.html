@@ -10,6 +10,7 @@
 <meta name="theme-color" content="#FFFFFF" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="preload" as="image" href="./img/riviera-photo.webp" type="image/webp" fetchpriority="high" />
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400;1,500&family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
 <style>:root{
     --white: #FFFFFF;
@@ -1105,7 +1106,8 @@ body{display:block;height:auto;min-height:100vh;overflow:visible;overflow-x:clip
 .site-header{height:var(--header-h);position:sticky;top:0;z-index:30;background:rgba(255,255,255,.9);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
 :root{--hero-h:max(600px,calc(100svh - var(--header-h) - 24px))}
 .hero{height:var(--hero-h);
-  background:url("./img/riviera.png") center 60%/cover no-repeat,url("./img/riviera-photo.jpg") center 60%/cover no-repeat,var(--seafoam)}
+  background:url("./img/riviera.png") center 60%/cover no-repeat,url("./img/riviera-photo.jpg") center 60%/cover no-repeat,var(--seafoam);
+  background:url("./img/riviera.png") center 60%/cover no-repeat,image-set(url("./img/riviera-photo.webp") type("image/webp"),url("./img/riviera-photo.jpg") type("image/jpeg")) center 60%/cover no-repeat,var(--seafoam)}
 .concierge{position:absolute;top:calc(var(--header-h) + 20px);bottom:auto;height:calc(var(--hero-h) - 40px)}
 .concierge.is-collapsed{transform:translateX(100%)}
 .site-footer{min-height:var(--footer-h);padding-top:18px;padding-bottom:18px;background:var(--white);border-top:1px solid rgba(26,33,38,.08)}
@@ -3177,6 +3179,7 @@ html.v4-rv .rv.in{opacity:1;translate:0 0}
     map?.closePopup();
   }
   $("#mapToggle").addEventListener("click", () => showMap());
+  ["pointerenter", "focus", "touchstart"].forEach((ev) => $("#mapToggle").addEventListener(ev, () => loadLeaflet().catch(() => {}), { once: true, passive: true }));
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !mapLayer.hidden && !mapLayer.querySelector(".leaflet-popup")) hideMap(); });
 
   /* ---------------- Halal mode ---------------- */
@@ -3338,14 +3341,22 @@ html.v4-rv .rv.in{opacity:1;translate:0 0}
     time += dt * (reduceMotion ? 0.25 : 1) * (0.55 + energy * 2.0);
 
     drawOrb(now / 1000);
+    const active = state.listening || state.responding;
     bars.forEach((b, i) => {
-      const active = state.listening || state.responding;
       const h = active ? 4 + Math.abs(Math.sin(now / 140 + i * 0.9)) * (6 + state.audioLevel * 14) : 3 + Math.abs(Math.sin(now / 900 + i)) * 2;
-      b.style.height = `${h.toFixed(1)}px`;
-      b.style.opacity = active ? 0.9 : 0.45;
+      const hs = `${h.toFixed(1)}px`, op = active ? "0.9" : "0.45";
+      if (b._h !== hs) { b.style.height = hs; b._h = hs; }
+      if (b._o !== op) { b.style.opacity = op; b._o = op; }
     });
-    requestAnimationFrame(frame);
+    rafId = orbOnScreen && !document.hidden ? requestAnimationFrame(frame) : 0;
   }
+  /* Only animate the orb while it can be seen: saves the main thread when scrolled away or hidden */
+  let rafId = 0, orbOnScreen = true;
+  function startOrb() { if (!rafId && orbOnScreen && !document.hidden) { last = performance.now(); rafId = requestAnimationFrame(frame); } }
+  if ("IntersectionObserver" in window) {
+    new IntersectionObserver((es) => { orbOnScreen = es[es.length - 1].isIntersecting; startOrb(); }).observe(orbEl);
+  }
+  document.addEventListener("visibilitychange", startOrb);
 
   function drawOrb(sec) {
     const s = W * dpr;
@@ -3444,7 +3455,7 @@ html.v4-rv .rv.in{opacity:1;translate:0 0}
     ctx.stroke();
   }
 
-  requestAnimationFrame(frame);
+  startOrb();
   updateCaption();
 
   /* Restore halal mode from last visit (quietly) */
@@ -3569,7 +3580,7 @@ function tick() {
   renderRows();
   setTimeout(() => { bumped = null; const r = $("row-" + list.indexOf(pick)); if (r) r.classList.remove("bumped"); }, 1400);
 }
-setInterval(tick, 4500);
+setInterval(() => { if (!document.hidden) tick(); }, 4500);
 let posts = 128402;
 setInterval(() => { if (document.hidden) return; posts += 3 + Math.floor(Math.random() * 14); $("tk-posts").textContent = num(posts); }, 1100);
 $("cat-tabs").addEventListener("click", e => { const b = e.target.closest("[data-cat]"); if (!b) return; cat = b.dataset.cat; sel = 0; DATA[cat].forEach((x, i) => x.prev = i); renderTabs(); renderRows(); });
@@ -3871,9 +3882,6 @@ $("formcard").addEventListener("submit", e => {
 
 /* ---------- nav progress + active link ---------- */
 const links = [...document.querySelectorAll(".links a")];
-addEventListener("scroll", () => {
-  const h = document.documentElement; $("progress").style.width = (h.scrollTop / Math.max(1, h.scrollHeight - h.clientHeight) * 100) + "%";
-}, {passive:true});
 const navIO = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) links.forEach(a => a.classList.toggle("on", a.getAttribute("href") === "#" + en.target.id)); }), {rootMargin:"-40% 0px -55% 0px"});
 document.querySelectorAll("main section[id]").forEach(s => navIO.observe(s));
 
@@ -4060,15 +4068,16 @@ const line = document.createElement("div"); line.className = "scroll-line"; head
 let ticking = false;
 function onScroll() {
   ticking = false;
-  const y = scrollY, max = Math.max(1, root.scrollHeight - innerHeight);
+  const y = scrollY, max = pageMax || (pageMax = Math.max(1, root.scrollHeight - innerHeight));
   header.classList.toggle("scrolled", y > 8);
   line.style.transform = `scaleX(${Math.min(1, y / max)})`;
   totop.classList.toggle("show", y > innerHeight * 1.2);
   if (dock) { dock.classList.toggle("hide", y > lastY + 4 && y > innerHeight * .6); if (y < lastY - 4) dock.classList.remove("hide"); }
   lastY = y;
 }
-let lastY = 0;
+let lastY = 0, pageMax = 0;
 addEventListener("scroll", () => { if (!ticking) { ticking = true; requestAnimationFrame(onScroll); } }, { passive: true });
+if ("ResizeObserver" in window) new ResizeObserver(() => { pageMax = 0; }).observe(document.body); else addEventListener("resize", () => { pageMax = 0; });
 
 /* active section in the nav and the dock */
 const watched = ["book", "know", "business", "offers"].map((id) => document.getElementById(id)).filter(Boolean);
@@ -4081,12 +4090,15 @@ watched.forEach((s) => navIO.observe(s));
 /* phone: gentle tilt toward the pointer */
 const hero = $(".hero"), phone = $(".hero-phone .phone");
 if (phone && !RM && matchMedia("(hover: hover) and (pointer: fine)").matches) {
-  hero.addEventListener("pointermove", (e) => {
-    const r = phone.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  let tiltEv = null, tiltRaf = 0;
+  const tilt = () => {
+    tiltRaf = 0; if (!tiltEv) return;
+    const e = tiltEv, r = phone.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
     const rx = Math.max(-1, Math.min(1, (e.clientY - cy) / 500)) * -5, ry = Math.max(-1, Math.min(1, (e.clientX - cx) / 700)) * 7;
     phone.style.transform = `rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
-  });
-  hero.addEventListener("pointerleave", () => { phone.style.transform = ""; });
+  };
+  hero.addEventListener("pointermove", (e) => { tiltEv = e; if (!tiltRaf) tiltRaf = requestAnimationFrame(tilt); }, { passive: true });
+  hero.addEventListener("pointerleave", () => { tiltEv = null; phone.style.transform = ""; });
 }
 
 /* live strip: what is happening right now (sample) */

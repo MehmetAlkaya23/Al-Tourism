@@ -47,8 +47,9 @@ The map library and fonts load from the internet (unpkg, Google Fonts, CARTO til
 ## Project structure
 
 ```
-index.html            the whole site: markup, styles and scripts
-img/riviera-photo.jpg landing photo
+index.html             the whole site: markup, styles and scripts
+img/riviera-photo.webp landing photo (WebP, used by modern browsers)
+img/riviera-photo.jpg  landing photo (JPEG fallback)
 ```
 
 The landing also looks for three Illyrian images in `img/`: `riviera.png`, `eagle-relief.png` and `motif-relief.png`. Until they are added, it falls back to `img/riviera-photo.jpg` and the relief motifs don't show.
