@@ -1227,6 +1227,7 @@ body{display:block;height:auto;min-height:100vh;overflow:visible;overflow-x:clip
 .v3 .pane-head{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:600}
 .v3 .stepper{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:999px}
 .v3 .stepper button{width:40px;height:40px;border:0;background:none;font-size:18px;cursor:pointer}
+.v3 .stepper button:disabled{opacity:.35;cursor:default}
 .v3 .stepper output{min-width:24px;text-align:center;font-weight:600}
 .v3 .row2{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:14px}
 .v3 .bub{max-width:92%;padding:9px 12px;border-radius:14px;font-size:13.5px;line-height:1.45;background:#FFFFFF;box-shadow:0 1px 0 rgba(0,0,0,.05)}
@@ -3772,7 +3773,7 @@ function renderView() {
     const cols = [["todo", T("To do", "Për t'u bërë")], ["doing", T("In progress", "Në punë")], ["done", T("Done", "Kryer")]];
     body = `<div class="kanban">${cols.map(([k, t]) => `<div class="col" data-col="${k}"><h4><span>${t}</span><span>${PM[k].length}</span></h4>
       ${PM[k].map((c, i) => `<div class="card" draggable="true" tabindex="0" role="button" id="pm-${k}-${i}" data-from="${k}" data-i="${i}">${esc(L(c.t))}<small>${k === "done" ? T("Finished", "Përfunduar") : T("Drag, or press Enter to move on", "Tërhiqe, ose shtyp Enter për ta çuar përpara")}</small></div>`).join("")}
-      ${k === "todo" ? `<form class="addtask" id="add-task"><input id="task-in" type="text" maxlength="60" aria-label="${T("New task", "Detyrë e re")}" placeholder="${T("New task", "Detyrë e re")}"><button type="submit">+</button></form>` : ""}</div>`).join("")}</div>
+      ${k === "todo" ? `<form class="addtask" id="add-task"><input id="task-in" type="text" maxlength="60" aria-label="${T("New task", "Detyrë e re")}" placeholder="${T("New task", "Detyrë e re")}"><button type="submit" aria-label="${T("Add task", "Shto detyrë")}">+</button></form>` : ""}</div>`).join("")}</div>
       <p class="note">${T("Sample tasks for a beach restaurant.", "Detyra shembull për një restorant plazhi.")}</p>`;
   } else {
     const steps = demo === "auto" ? [T("New message arrives", "Vjen një mesazh i ri"), T("Reply drafted", "Hartohet përgjigjja"), T("Booking reminder sent", "Dërgohet kujtesa e rezervimit")] : [T("You ask for a task", "Kërkoni një detyrë"), T("The assistant plans it", "Asistenti e planifikon"), T("Done, with a summary", "Kryer, me përmbledhje")];
@@ -3999,7 +4000,7 @@ function renderDuo() {
   if (B.stage === 0) {
     $("youPane").innerHTML = `${status}<strong>${esc(L(x.t))}</strong>
       <div class="row2"><span>${esc(L({ en: "Today", sq: "Sot" }))} · ${B.slot}</span><span class="vbadge">${tick}${esc(x.op)}</span></div>
-      <div class="row2"><span>${esc(L({ en: "Guests", sq: "Persona" }))}</span><span class="stepper"><button type="button" data-g="-1" aria-label="−">−</button><output>${B.guests}</output><button type="button" data-g="1" aria-label="+">+</button></span></div>
+      <div class="row2"><span>${esc(L({ en: "Guests", sq: "Persona" }))}</span><span class="stepper"><button type="button" data-g="-1" aria-label="${esc(L({ en: "Fewer guests", sq: "Më pak persona" }))}"${B.guests <= 1 ? " disabled" : ""}>−</button><output>${B.guests}</output><button type="button" data-g="1" aria-label="${esc(L({ en: "More guests", sq: "Më shumë persona" }))}"${B.guests >= 12 ? " disabled" : ""}>+</button></span></div>
       <div class="row2"><span>${esc(L({ en: "Total, paid on the day", sq: "Totali, paguhet në ditë" }))}</span><b>${eur(total)}</b></div>
       <button type="button" class="btn primary" data-send>${esc(L({ en: "Send request", sq: "Dërgo kërkesën" }))}</button>
       <p class="note">${esc(L({ en: "Free to cancel until the operator confirms. Weather calls are the skipper's, with a new time or a full refund.", sq: "Anulim falas derisa operatori të konfirmojë. Për motin vendos kapiteni, me orë të re ose rimbursim të plotë." }))}</p>`;
@@ -4027,7 +4028,12 @@ function bindBook() {
   $("xlist").addEventListener("keydown", (e) => { const c = e.target.closest("[data-x]"); if (c && e.target === c && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); c.click(); } });
   document.querySelector("#book .duo").addEventListener("click", (e) => {
     const g = e.target.closest("[data-g]");
-    if (g) { B.guests = Math.max(1, Math.min(12, B.guests + +g.dataset.g)); renderDuo(); }
+    if (g) {
+      B.guests = Math.max(1, Math.min(12, B.guests + +g.dataset.g)); renderDuo();
+      // renderDuo rebuilds the pane, so put keyboard focus back on the stepper (the other button if this one is now disabled)
+      const pane = $("youPane"), same = pane.querySelector(`[data-g="${g.dataset.g}"]:not([disabled])`);
+      (same || pane.querySelector("[data-g]:not([disabled])"))?.focus();
+    }
     else if (e.target.closest("[data-send]")) { B.stage = 1; renderDuo(); }
     else if (e.target.closest("[data-confirm]")) { B.stage = 2; renderDuo(); }
     else if (e.target.closest("[data-other]")) {
